@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SCMS - عيادة الطبيب</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-info px-4 shadow-sm">
+    <span class="navbar-brand fw-bold text-dark">🩺 SCMS | بوابة الطبيب والملف السريري</span>
+    <div class="d-flex align-items-center gap-3 text-dark">
+        <span id="welcomeUser" class="small fw-semibold"></span>
+        <button onclick="logout()" class="btn btn-dark btn-sm">تسجيل الخروج</button>
+    </div>
+</nav>
+
+<div class="container my-4">
+    <div id="alertBox" class="alert d-none" role="alert"></div>
+
+    <div class="row g-4">
+        <!-- العمود الأيمن: قائمة مواعيد الطبيب لليوم -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+                    <span>📅 مواعيدي اليوم</span>
+                    <input type="date" id="docDate" class="form-control form-control-sm w-auto" onchange="loadAppointments()">
+                </div>
+                <div class="list-group list-group-flush" id="appointmentsList">
+                    <div class="p-4 text-center text-muted">جاري التحميل...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- العمود الأيسر: ملف المريض + إضافة سجل + وصفة + مختبر -->
+        <div class="col-lg-8">
+            <div id="noPatientSelected" class="card shadow-sm p-5 text-center text-muted">
+                <h5>👈 اختر مريضاً من قائمة المواعيد لفتح ملفه الطبي</h5>
+            </div>
+
+            <div id="patientWorkspace" class="d-none">
+                <!-- بطاقة بيانات المريض -->
+                <div class="card shadow-sm mb-3 border-info">
+                    <div class="card-body d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-1 fw-bold text-primary" id="patHeaderName"></h5>
+                            <small class="text-muted" id="patHeaderInfo"></small>
+                        </div>
+                        <span class="badge bg-info text-dark fs-6">ملف سريري نشط</span>
+                    </div>
+                </div>
+
+                <!-- 1. إضافة تشخيص وملاحظات سريرية -->
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header bg-white fw-bold text-primary">📝 إضافة لقاء سريري جديد (تشخيص وملاحظات)</div>
+                    <div class="card-body">
+                        <form id="recordForm">
+                            <textarea id="clinicalNotes" class="form-control mb-2" rows="3" placeholder="اكتب الأعراض، الفحص السريري، والتشخيص..." required></textarea>
+                            <button type="submit" class="btn btn-primary btn-sm fw-bold">حفظ السجل الطبي</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- 2. الوصفات الإلكترونية والمختبر (مرتبطة بآخر سجل طبي) -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-header bg-white fw-bold text-success">💊 إصدار وصفة إلكترونية</div>
+                            <div class="card-body">
+                                <form id="prescriptionForm">
+                                    <div class="mb-2">
+                                        <label class="form-label small">رقم السجل الطبي (Record ID)</label>
+                                        <select id="rxRecordSelect" class="form-select form-select-sm" required></select>
+                                    </div>
+                                    <input type="text" id="medDetails" class="form-control form-control-sm mb-2" placeholder="اسم الدواء (مثال: Amoxicillin 500mg)" required>
+                                    <div class="row g-2 mb-2">
+                                        <div class="col-6"><input type="text" id="medDosage" class="form-control form-control-sm" placeholder="الجرعة (حبة × 3)" required></div>
+                                        <div class="col-6"><input type="text" id="medDuration" class="form-control form-control-sm" placeholder="المدة (7 أيام)" required></div>
+                                    </div>
+                                    <button type="submit" class="btn btn-success btn-sm w-100 fw-bold">إضافة الوصفة</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-header bg-white fw-bold text-warning text-dark">🧪 طلب / تسجيل فحص مختبر</div>
+                            <div class="card-body">
+                                <form id="labForm">
+                                    <div class="mb-2">
+                                        <label class="form-label small">رقم السجل الطبي (Record ID)</label>
+                                        <select id="labRecordSelect" class="form-select form-select-sm" required></select>
+                                    </div>
+                                    <input type="text" id="testType" class="form-control form-control-sm mb-2" placeholder="نوع الفحص (CBC, HbA1c...)" required>
+                                    <input type="text" id="resultValue" class="form-control form-control-sm mb-2" placeholder="النتيجة (اتركها فارغة إذا قيد الانتظار)">
+                                    <button type="submit" class="btn btn-warning btn-sm w-100 fw-bold">تسجيل الفحص</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. التاريخ المرضي السابق للمريض -->
+                <h6 class="fw-bold mb-2">📚 السجلات الطبية السابقة للمريض</h6>
+                <div id="historyContainer"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_BASE_URL = "http://localhost:5025/api";
+    const token = localStorage.getItem("scms_token");
+    const role = localStorage.getItem("scms_role");
+
+    if (!token || (role !== "Doctor" && role !== "Admin")) {
+        window.location.href = "index.html";
+    }
+
+    document.getElementById("welcomeUser").innerText = `د. ${localStorage.getItem("scms_fullName")}`;
+    document.getElementById("docDate").value = new Date().toISOString().split("T")[0];
+
+    let selectedPatientId = null;
+
+    async function authFetch(endpoint, options = {}) {
+        options.headers = {
+            ...options.headers,
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+        };
+        const res = await fetch(`${API_BASE_URL}${endpoint}`, options);
+        const text = await res.text();
+        const data = text ? JSON.parse(text) : {};
+        if (!res.ok) throw new Error(data.message || "حدث خطأ في العملية");
+        return data;
+    }
+
+    function showAlert(msg, type = "success") {
+        const box = document.getElementById("alertBox");
+        box.className = `alert alert-${type}`;
+        box.innerText = msg;
+        setTimeout(() => box.classList.add("d-none"), 4000);
+    }
+
+    // 1. تحميل مواعيد الطبيب
+    async function loadAppointments() {
+        const date = document.getElementById("docDate").value;
+        const list = document.getElementById("appointmentsList");
+        try {
+            const apps = await authFetch(`/Doctor/my-appointments?date=${date}`);
+            if (apps.length === 0) {
+                list.innerHTML = `<div class="p-4 text-center text-muted">لا توجد مواعيد في هذا التاريخ.</div>`;
+                return;
+            }
+            list.innerHTML = apps.map(a => `
+                <button onclick="openPatient(${a.patient_ID})" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-bold">${a.patientName}</div>
+                        <small class="text-muted">⏰ ${a.time} | ${a.phone}</small>
+                    </div>
+                    <span class="badge bg-primary rounded-pill">${a.status}</span>
+                </button>
+            `).join("");
+        } catch (err) {
+            showAlert(err.message, "danger");
+        }
+    }
+
+    // 2. فتح ملف المريض وتاريخه الطبي
+    async function openPatient(patientId) {
+        selectedPatientId = patientId;
+        try {
+            const data = await authFetch(`/Doctor/patient-history/${patientId}`);
+            document.getElementById("noPatientSelected").classList.add("d-none");
+            document.getElementById("patientWorkspace").classList.remove("d-none");
+
+            document.getElementById("patHeaderName").innerText = data.patient.fullName;
+            document.getElementById("patHeaderInfo").innerText = `الجنس: ${data.patient.gender} | الهاتف: ${data.patient.phone}`;
+
+            // تعبئة قائمة السجلات للوصفات والمختبر
+            const recOptions = data.records.map(r => `<option value="${r.record_ID}">سجل #${r.record_ID} (${r.date})</option>`).join("");
+            document.getElementById("rxRecordSelect").innerHTML = recOptions || `<option value="">أنشئ سجلاً طبياً أولاً</option>`;
+            document.getElementById("labRecordSelect").innerHTML = recOptions || `<option value="">أنشئ سجلاً طبياً أولاً</option>`;
+
+            // عرض السجلات السابقة
+            const historyDiv = document.getElementById("historyContainer");
+            if (data.records.length === 0) {
+                historyDiv.innerHTML = `<div class="alert alert-secondary">لا توجد سجلات طبية سابقة لهذا المريض.</div>`;
+                return;
+            }
+
+            historyDiv.innerHTML = data.records.map(r => `
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header bg-white d-flex justify-content-between">
+                        <span class="fw-bold text-primary">سجل #${r.record_ID} — د. ${r.doctorName}</span>
+                        <small class="text-muted">${r.date}</small>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-2"><strong>الملاحظات السريرية:</strong> ${r.clinicalNotes}</p>
+                        ${r.prescriptions.length > 0 ? `
+                            <div class="mb-2">
+                                <strong>💊 الوصفات:</strong>
+                                <ul class="mb-0 small">
+                                    ${r.prescriptions.map(p => `<li>${p.medicationDetails} — ${p.dosage} (${p.duration})</li>`).join("")}
+                                </ul>
+                            </div>` : ""}
+                        ${r.labTests.length > 0 ? `
+                            <div>
+                                <strong>🧪 الفحوصات:</strong>
+                                <ul class="mb-0 small">
+                                    ${r.labTests.map(l => `<li>${l.testType}: <span class="badge bg-secondary">${l.resultValue}</span></li>`).join("")}
+                                </ul>
+                            </div>` : ""}
+                    </div>
+                </div>
+            `).join("");
+        } catch (err) {
+            showAlert(err.message, "danger");
+        }
+    }
+
+    // 3. حفظ سجل طبي
+    document.getElementById("recordForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+            const res = await authFetch("/Doctor/records", {
+                method: "POST",
+                body: JSON.stringify({ patientId: selectedPatientId, clinicalNotes: document.getElementById("clinicalNotes").value })
+            });
+            showAlert(res.message);
+            e.target.reset();
+            openPatient(selectedPatientId);
+        } catch (err) { showAlert(err.message, "danger"); }
+    });
+
+    // 4. حفظ وصفة
+    document.getElementById("prescriptionForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+            const res = await authFetch("/Doctor/prescriptions", {
+                method: "POST",
+                body: JSON.stringify({
+                    recordId: parseInt(document.getElementById("rxRecordSelect").value),
+                    medicationDetails: document.getElementById("medDetails").value,
+                    dosage: document.getElementById("medDosage").value,
+                    duration: document.getElementById("medDuration").value
+                })
+            });
+            showAlert(res.message);
+            e.target.reset();
+            openPatient(selectedPatientId);
+        } catch (err) { showAlert(err.message, "danger"); }
+    });
+
+    // 5. حفظ فحص مختبر
+    document.getElementById("labForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+            const res = await authFetch("/Doctor/lab-tests", {
+                method: "POST",
+                body: JSON.stringify({
+                    patientId: selectedPatientId,
+                    recordId: parseInt(document.getElementById("labRecordSelect").value),
+                    testType: document.getElementById("testType").value,
+                    resultValue: document.getElementById("resultValue").value
+                })
+            });
+            showAlert(res.message);
+            e.target.reset();
+            openPatient(selectedPatientId);
+        } catch (err) { showAlert(err.message, "danger"); }
+    });
+
+    function logout() {
+        localStorage.clear();
+        window.location.href = "index.html";
+    }
+
+    loadAppointments();
+</script>
+</body>
+</html>
