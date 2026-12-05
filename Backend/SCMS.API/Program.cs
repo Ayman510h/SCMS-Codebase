@@ -38,8 +38,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
-builder.Services.AddScoped<SCMS.API.Services.AuditService>();
-
+builder.Services.AddScoped<SCMS.API.Services.AuditService >();
+builder.Services.AddScoped<SCMS.API.Services.ClinicalIntelligenceService>();
 var app = builder.Build();
 
 // إنشاء قاعدة البيانات وزرع الحسابات الأولية تلقائياً عند التشغيل

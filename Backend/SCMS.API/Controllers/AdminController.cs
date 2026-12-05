@@ -22,91 +22,104 @@ namespace SCMS.API.Controllers
             _audit = audit;
         }
 
-        private int GetAdminId()
+        private int GetCurrentUserId()
         {
             var idStr = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
             return int.TryParse(idStr, out int id) ? id : 1;
         }
 
+        // 1. جلب قائمة الأطباء وموظفي الاستقبال
         [HttpGet("users")]
-        public async Task<IActionResult> GetAllStaff()
+        public async Task<IActionResult> GetStaffUsers()
         {
-            var doctors = await _context.Doctors.Include(d => d.User).ToListAsync();
-            var staff = await _context.Users
-                .Where(u => u.Role == "Doctor" || u.Role == "Receptionist"
-                         || u.Role == "Disabled_Doctor" || u.Role == "Disabled_Receptionist")
+            var users = await _context.Users
+                .Where(u => u.Role == "Doctor" || u.Role == "Receptionist")
+                .Select(u => new
+                {
+                    Id = u.User_ID,
+                    FullName = u.Username,
+                    u.Username,
+                    u.Role,
+                    u.IsActive,
+                    Specialty = _context.Doctors
+                        .Where(d => d.User_ID == u.User_ID)
+                        .Select(d => d.Specialty)
+                        .FirstOrDefault() ?? "-"
+                })
                 .ToListAsync();
 
-            var result = staff.Select(u =>
-            {
-                var doc = doctors.FirstOrDefault(d => d.User_ID == u.User_ID);
-                bool isActive = !u.Role.StartsWith("Disabled_");
-                return new
-                {
-                    id = u.User_ID,
-                    username = u.Username,
-                    fullName = u.Username,
-                    role = u.Role.Replace("Disabled_", ""),
-                    isActive,
-                    specialty = doc != null ? doc.Specialty : "-",
-                    licenseNumber = doc != null ? doc.LicenseNumber : "-"
-                };
-            });
-            return Ok(result);
+            return Ok(users);
         }
 
+        // 2. إضافة طبيب جديد
         [HttpPost("doctors")]
-        public async Task<IActionResult> CreateDoctor([FromBody] CreateDoctorRequest request)
+        public async Task<IActionResult> AddDoctor([FromBody] CreateDoctorRequest request)
         {
             if (await _context.Users.AnyAsync(u => u.Username == request.Username))
-                return BadRequest(new { message = "اسم المستخدم موجود مسبقاً!" });
+                return BadRequest(new { message = "اسم المستخدم مستخدم مسبقاً." });
 
-            var user = new User { Username = request.Username.Trim(), PasswordHash = request.Password, Role = "Doctor" };
+            var user = new User
+            {
+                Username = request.Username.Trim(),
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
+                Role = "Doctor",
+                IsActive = true
+            };
+
             _context.Users.Add(user);
             await _context.SaveChangesAsync();
 
-            var doctor = new Doctor { User_ID = user.User_ID, Specialty = request.Specialty.Trim(), LicenseNumber = request.LicenseNumber.Trim() };
+            var doctor = new Doctor
+            {
+                User_ID = user.User_ID,
+                Specialty = request.Specialty.Trim(),
+                LicenseNumber = request.LicenseNumber.Trim()
+            };
+
             _context.Doctors.Add(doctor);
             await _context.SaveChangesAsync();
 
-            await _audit.LogActionAsync(GetAdminId(), $"Created Doctor account: {user.Username}");
+            await _audit.LogActionAsync(GetCurrentUserId(), $"Created Doctor account: {user.Username} ({doctor.Specialty})");
             return Ok(new { message = "تم إضافة حساب الطبيب بنجاح." });
         }
 
+        // 3. إضافة موظف استقبال جديد
         [HttpPost("receptionists")]
-        public async Task<IActionResult> CreateReceptionist([FromBody] CreateReceptionistRequest request)
+        public async Task<IActionResult> AddReceptionist([FromBody] CreateReceptionistRequest request)
         {
             if (await _context.Users.AnyAsync(u => u.Username == request.Username))
-                return BadRequest(new { message = "اسم المستخدم موجود مسبقاً!" });
+                return BadRequest(new { message = "اسم المستخدم مستخدم مسبقاً." });
 
-            var user = new User { Username = request.Username.Trim(), PasswordHash = request.Password, Role = "Receptionist" };
+            var user = new User
+            {
+                Username = request.Username.Trim(),
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
+                Role = "Receptionist",
+                IsActive = true
+            };
+
             _context.Users.Add(user);
             await _context.SaveChangesAsync();
 
-            await _audit.LogActionAsync(GetAdminId(), $"Created Receptionist account: {user.Username}");
+            await _audit.LogActionAsync(GetCurrentUserId(), $"Created Receptionist account: {user.Username}");
             return Ok(new { message = "تم إضافة حساب موظف الاستقبال بنجاح." });
         }
 
+        // 4. تفعيل أو تعطيل حساب
         [HttpPatch("users/{id}/toggle-status")]
         public async Task<IActionResult> ToggleUserStatus(int id)
         {
             var user = await _context.Users.FindAsync(id);
             if (user == null) return NotFound(new { message = "المستخدم غير موجود." });
 
-            bool isCurrentlyActive = !user.Role.StartsWith("Disabled_");
-            user.Role = isCurrentlyActive ? "Disabled_" + user.Role : user.Role.Replace("Disabled_", "");
+            user.IsActive = !user.IsActive;
             await _context.SaveChangesAsync();
 
-            await _audit.LogActionAsync(GetAdminId(), $"{(isCurrentlyActive ? "Disabled" : "Enabled")} user: {user.Username}");
-
-            return Ok(new
-            {
-                message = !isCurrentlyActive ? "تم تفعيل الحساب بنجاح." : "تم تعطيل الحساب بنجاح.",
-                isActive = !isCurrentlyActive
-            });
+            await _audit.LogActionAsync(GetCurrentUserId(), $"Toggled status for {user.Username} to {(user.IsActive ? "Active" : "Disabled")}");
+            return Ok(new { message = $"تم {(user.IsActive ? "تفعيل" : "تعطيل")} الحساب بنجاح." });
         }
 
-        // جلب آخر سجلات التدقيق
+        // 5. جلب آخر 20 سجل من سجل التدقيق الأمني
         [HttpGet("audit-logs")]
         public async Task<IActionResult> GetAuditLogs()
         {
@@ -127,17 +140,31 @@ namespace SCMS.API.Controllers
             return Ok(logs);
         }
 
-        // فحص سلامة سلسلة SHA-256
+        // 6. فحص سلامة سلسلة SHA-256
         [HttpGet("verify-audit")]
         public async Task<IActionResult> VerifyAuditChain()
         {
             var result = await _audit.VerifyChainIntegrityAsync();
+            return Ok(new { isValid = result.IsValid, message = result.Message });
+        }
+
+        // 7. إحصائيات لوحة التحكم التشغيلية (Operational Dashboard)
+        [HttpGet("stats")]
+        public async Task<IActionResult> GetDashboardStats()
+        {
+            var totalPatients = await _context.Patients.CountAsync();
+            var totalDoctors = await _context.Doctors.CountAsync();
+            var todayAppointments = await _context.Appointments.CountAsync(a => a.SlotDateTime.Date == DateTime.Today);
+            var completedCount = await _context.Appointments.CountAsync(a => a.Status == "Completed");
+            var noShowCount = await _context.Appointments.CountAsync(a => a.Status == "No-Show");
+
             return Ok(new
             {
-                isValid = result.IsValid,
-                message = result.Message,
-                totalLogs = result.TotalLogs,
-                tamperedLogId = result.TamperedLogId
+                totalPatients,
+                totalDoctors,
+                todayAppointments,
+                completedCount,
+                noShowCount
             });
         }
     }

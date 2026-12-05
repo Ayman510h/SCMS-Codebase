@@ -113,12 +113,13 @@
                                     <th>الوقت</th>
                                     <th>المريض</th>
                                     <th>الطبيب</th>
+                                    <th>احتمال الغياب</th>
                                     <th>الحالة</th>
                                     <th>تحديث الحالة</th>
                                 </tr>
                             </thead>
                             <tbody id="rosterTableBody">
-                                <tr><td colspan="5" class="py-4 text-muted">جاري التحميل...</td></tr>
+                                <tr><td colspan="6" class="py-4 text-muted">جاري التحميل...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -139,7 +140,6 @@
 
     document.getElementById("welcomeUser").innerText = `مرحباً، ${localStorage.getItem("scms_fullName")}`;
 
-    // تعيين تاريخ اليوم افتراضياً
     const todayStr = new Date().toISOString().split("T")[0];
     document.getElementById("appointmentDate").value = todayStr;
     document.getElementById("rosterDate").value = todayStr;
@@ -164,7 +164,6 @@
         setTimeout(() => box.classList.add("d-none"), 4000);
     }
 
-    // تحميل القوائم المنسدلة (المرضى والأطباء)
     async function loadDropdowns() {
         try {
             const [patients, doctors] = await Promise.all([
@@ -186,7 +185,6 @@
         }
     }
 
-    // جلب الأوقات المتاحة للطبيب
     async function loadAvailableSlots() {
         const doctorId = document.getElementById("doctorSelect").value;
         const date = document.getElementById("appointmentDate").value;
@@ -195,20 +193,24 @@
         if (!doctorId || !date) return;
 
         try {
-            const slots = await authFetch(`/Reception/available-slots?doctorId=${doctorId}&date=${date}`);
-            if (slots.length === 0) {
-                slotSelect.innerHTML = `<option value="">لا توجد أوقات متاحة في هذا اليوم</option>`;
-            } else {
-                slotSelect.innerHTML = slots.map(s =>
-                    `<option value="${s.dateTime}">${s.timeLabel}</option>`
-                ).join("");
+            const bookedTimes = await authFetch(`/Reception/booked-slots?doctorId=${doctorId}&date=${date}`);
+            const allSlots = [];
+            for (let h = 9; h < 17; h++) {
+                for (let m of ["00", "30"]) {
+                    const timeStr = `${h.toString().padStart(2, '0')}:${m}`;
+                    if (!bookedTimes.includes(timeStr)) {
+                        allSlots.push(`<option value="${date}T${timeStr}:00">${timeStr}</option>`);
+                    }
+                }
             }
+            slotSelect.innerHTML = allSlots.length > 0
+                ? allSlots.join("")
+                : `<option value="">لا توجد أوقات متاحة في هذا اليوم</option>`;
         } catch (err) {
             showAlert(err.message, "danger");
         }
     }
 
-    // تسجيل مريض جديد
     document.getElementById("patientForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         try {
@@ -230,7 +232,6 @@
         }
     });
 
-    // حجز موعد
     document.getElementById("bookForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         try {
@@ -248,14 +249,13 @@
         }
     });
 
-    // تحميل الجدول اليومي
     async function loadRoster() {
         const date = document.getElementById("rosterDate").value;
         const tbody = document.getElementById("rosterTableBody");
         try {
             const roster = await authFetch(`/Reception/roster?date=${date}`);
             if (roster.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="py-3 text-muted">لا توجد مواعيد مسجلة في هذا اليوم.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="py-3 text-muted">لا توجد مواعيد مسجلة في هذا اليوم.</td></tr>`;
                 return;
             }
             const badgeColors = {
@@ -264,11 +264,19 @@
                 "Canceled": "bg-danger",
                 "No-Show": "bg-warning text-dark"
             };
-            tbody.innerHTML = roster.map(r => `
+            tbody.innerHTML = roster.map(r => {
+                const riskBadge = r.noShowRiskPercent >= 50
+                    ? `<span class="badge bg-danger">مرتفع (${r.noShowRiskPercent}%)</span>`
+                    : r.noShowRiskPercent >= 30
+                        ? `<span class="badge bg-warning text-dark">متوسط (${r.noShowRiskPercent}%)</span>`
+                        : `<span class="badge bg-success">منخفض (${r.noShowRiskPercent}%)</span>`;
+
+                return `
                 <tr>
                     <td class="fw-bold">${r.time}</td>
                     <td>${r.patientName}<br><small class="text-muted">${r.patientPhone}</small></td>
                     <td>${r.doctorName}<br><small class="text-muted">${r.specialty}</small></td>
+                    <td>${riskBadge}</td>
                     <td><span class="badge ${badgeColors[r.status] || 'bg-secondary'}">${r.status}</span></td>
                     <td>
                         <select class="form-select form-select-sm" onchange="updateStatus(${r.appointment_ID}, this.value)">
@@ -278,14 +286,13 @@
                             <option value="No-Show" ${r.status === 'No-Show' ? 'selected' : ''}>No-Show</option>
                         </select>
                     </td>
-                </tr>
-            `).join("");
+                </tr>`;
+            }).join("");
         } catch (err) {
             showAlert(err.message, "danger");
         }
     }
 
-    // تحديث حالة الموعد
     async function updateStatus(id, status) {
         try {
             const res = await authFetch(`/Reception/appointments/${id}/status`, {

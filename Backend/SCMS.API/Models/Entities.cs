@@ -15,6 +15,7 @@ namespace SCMS.API.Models
         [Required, MaxLength(20)]
         public string Role { get; set; } = string.Empty; // Admin, Doctor, Receptionist, Patient
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public bool IsActive { get; set; } = true;
     }
 
     [Index(nameof(User_ID), IsUnique = true)] // علاقة 1:1 مع Users
