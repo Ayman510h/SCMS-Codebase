@@ -3,30 +3,29 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SCMS - لوحة تحكم المدير</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <title>SCMS - Admin Dashboard</title>
+    <link id="bootstrapCss" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
 </head>
 <body class="bg-light">
 
-<!-- شريط التنقل العلوي -->
 <nav class="navbar navbar-dark bg-primary px-4 shadow-sm">
-    <span class="navbar-brand fw-bold">🏥 SCMS | لوحة تحكم مدير النظام</span>
-    <div class="d-flex align-items-center gap-3 text-white">
-        <span id="welcomeUser" class="small"></span>
-        <button onclick="logout()" class="btn btn-outline-light btn-sm">تسجيل الخروج</button>
+    <span class="navbar-brand fw-bold" data-i18n="adminNav">🏥 SCMS | لوحة تحكم مدير النظام</span>
+    <div class="d-flex align-items-center gap-2 text-white">
+        <span id="welcomeUser" class="small me-2"></span>
+        <button id="langToggleBtn" onclick="toggleLanguage()" class="btn btn-light btn-sm fw-bold">🌐 English</button>
+        <button onclick="logout()" class="btn btn-outline-light btn-sm" data-i18n="logoutBtn">تسجيل الخروج</button>
     </div>
 </nav>
 
 <div class="container my-4">
-    <!-- تنبيهات العمليات -->
     <div id="alertBox" class="alert d-none" role="alert"></div>
 
-    <!-- بطاقات الإحصائيات التشغيلية (Operational Dashboard) -->
+    <!-- بطاقات الإحصائيات التشغيلية -->
     <div class="row g-3 mb-4 text-center">
         <div class="col-md-3">
             <div class="card shadow-sm border-primary">
                 <div class="card-body py-2">
-                    <small class="text-muted">إجمالي المرضى</small>
+                    <small class="text-muted" data-i18n="statPatients">إجمالي المرضى</small>
                     <h4 class="fw-bold text-primary mb-0" id="statPatients">-</h4>
                 </div>
             </div>
@@ -34,7 +33,7 @@
         <div class="col-md-3">
             <div class="card shadow-sm border-info">
                 <div class="card-body py-2">
-                    <small class="text-muted">الأطباء المسجلون</small>
+                    <small class="text-muted" data-i18n="statDoctors">الأطباء المسجلون</small>
                     <h4 class="fw-bold text-info mb-0" id="statDoctors">-</h4>
                 </div>
             </div>
@@ -42,7 +41,7 @@
         <div class="col-md-3">
             <div class="card shadow-sm border-success">
                 <div class="card-body py-2">
-                    <small class="text-muted">مواعيد اليوم</small>
+                    <small class="text-muted" data-i18n="statTodayApps">مواعيد اليوم</small>
                     <h4 class="fw-bold text-success mb-0" id="statTodayApps">-</h4>
                 </div>
             </div>
@@ -50,7 +49,7 @@
         <div class="col-md-3">
             <div class="card shadow-sm border-warning">
                 <div class="card-body py-2">
-                    <small class="text-muted">مكتمل / غياب (No-Show)</small>
+                    <small class="text-muted" data-i18n="statCompletedNoShow">مكتمل / غياب (No-Show)</small>
                     <h4 class="fw-bold text-dark mb-0"><span id="statCompleted">-</span> / <span class="text-danger" id="statNoShow">-</span></h4>
                 </div>
             </div>
@@ -58,104 +57,102 @@
     </div>
 
     <div class="row g-4">
-        <!-- العمود الأيمن: نماذج إضافة الحسابات -->
         <div class="col-lg-5">
-            <!-- 1. بطاقة إضافة طبيب -->
+            <!-- إضافة طبيب -->
             <div class="card shadow-sm mb-4">
-                <div class="card-header bg-white fw-bold text-primary">➕ إضافة طبيب جديد</div>
+                <div class="card-header bg-white fw-bold text-primary" data-i18n="addDoctorTitle">➕ إضافة طبيب جديد</div>
                 <div class="card-body">
                     <form id="doctorForm">
                         <div class="mb-2">
-                            <label class="form-label small">الاسم الكامل</label>
-                            <input type="text" id="docFullName" class="form-control form-control-sm" placeholder="د. سامي الخطيب" required>
+                            <label class="form-label small" data-i18n="fullName">الاسم الكامل</label>
+                            <input type="text" id="docFullName" class="form-control form-control-sm" required>
                         </div>
                         <div class="row g-2 mb-2">
                             <div class="col-6">
-                                <label class="form-label small">اسم المستخدم</label>
-                                <input type="text" id="docUsername" class="form-control form-control-sm" placeholder="dr.sami" required>
+                                <label class="form-label small" data-i18n="username">اسم المستخدم</label>
+                                <input type="text" id="docUsername" class="form-control form-control-sm" required>
                             </div>
                             <div class="col-6">
-                                <label class="form-label small">كلمة المرور</label>
+                                <label class="form-label small" data-i18n="password">كلمة المرور</label>
                                 <input type="password" id="docPassword" class="form-control form-control-sm" value="123456" required>
                             </div>
                         </div>
                         <div class="row g-2 mb-3">
                             <div class="col-6">
-                                <label class="form-label small">التخصص</label>
-                                <input type="text" id="docSpecialty" class="form-control form-control-sm" placeholder="باطنية / أطفال" required>
+                                <label class="form-label small" data-i18n="specialty">التخصص</label>
+                                <input type="text" id="docSpecialty" class="form-control form-control-sm" required>
                             </div>
                             <div class="col-6">
-                                <label class="form-label small">رقم الرخصة</label>
-                                <input type="text" id="docLicense" class="form-control form-control-sm" placeholder="LIC-9081" required>
+                                <label class="form-label small" data-i18n="licenseNum">رقم الرخصة</label>
+                                <input type="text" id="docLicense" class="form-control form-control-sm" required>
                             </div>
                         </div>
-                        <button type="submit" class="btn btn-primary btn-sm w-100 fw-bold">حفظ حساب الطبيب</button>
+                        <button type="submit" class="btn btn-primary btn-sm w-100 fw-bold" data-i18n="saveDoctorBtn">حفظ حساب الطبيب</button>
                     </form>
                 </div>
             </div>
 
-            <!-- 2. بطاقة إضافة موظف استقبال -->
+            <!-- إضافة موظف استقبال -->
             <div class="card shadow-sm">
-                <div class="card-header bg-white fw-bold text-success">➕ إضافة موظف استقبال</div>
+                <div class="card-header bg-white fw-bold text-success" data-i18n="addRecepTitle">➕ إضافة موظف استقبال</div>
                 <div class="card-body">
                     <form id="recepForm">
                         <div class="mb-2">
-                            <label class="form-label small">الاسم الكامل</label>
-                            <input type="text" id="recFullName" class="form-control form-control-sm" placeholder="سارة محمود" required>
+                            <label class="form-label small" data-i18n="fullName">الاسم الكامل</label>
+                            <input type="text" id="recFullName" class="form-control form-control-sm" required>
                         </div>
                         <div class="row g-2 mb-3">
                             <div class="col-6">
-                                <label class="form-label small">اسم المستخدم</label>
-                                <input type="text" id="recUsername" class="form-control form-control-sm" placeholder="recep2" required>
+                                <label class="form-label small" data-i18n="username">اسم المستخدم</label>
+                                <input type="text" id="recUsername" class="form-control form-control-sm" required>
                             </div>
                             <div class="col-6">
-                                <label class="form-label small">كلمة المرور</label>
+                                <label class="form-label small" data-i18n="password">كلمة المرور</label>
                                 <input type="password" id="recPassword" class="form-control form-control-sm" value="123456" required>
                             </div>
                         </div>
-                        <button type="submit" class="btn btn-success btn-sm w-100 fw-bold">حفظ حساب الاستقبال</button>
+                        <button type="submit" class="btn btn-success btn-sm w-100 fw-bold" data-i18n="saveRecepBtn">حفظ حساب الاستقبال</button>
                     </form>
                 </div>
             </div>
         </div>
 
-        <!-- العمود الأيسر: جدول الكادر + سجل التدقيق الأمني -->
         <div class="col-lg-7">
-            <!-- البطاقة 1: جدول إدارة الكادر الطبي والإداري -->
+            <!-- جدول إدارة الكادر -->
             <div class="card shadow-sm">
                 <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
-                    <span>📋 إدارة حسابات الأطباء والاستقبال</span>
-                    <button onclick="loadStaff()" class="btn btn-outline-secondary btn-sm">تحديث</button>
+                    <span data-i18n="staffTableTitle">📋 إدارة حسابات الأطباء والاستقبال</span>
+                    <button onclick="loadStaff()" class="btn btn-outline-secondary btn-sm" data-i18n="refresh">تحديث</button>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0 text-center">
                             <thead class="table-light">
                                 <tr>
-                                    <th>الاسم</th>
-                                    <th>المستخدم</th>
-                                    <th>الدور</th>
-                                    <th>التخصص</th>
-                                    <th>الحالة</th>
-                                    <th>إجراء</th>
+                                    <th data-i18n="fullName">الاسم</th>
+                                    <th data-i18n="colUser">المستخدم</th>
+                                    <th data-i18n="colRole">الدور</th>
+                                    <th data-i18n="specialty">التخصص</th>
+                                    <th data-i18n="status">الحالة</th>
+                                    <th data-i18n="action">إجراء</th>
                                 </tr>
                             </thead>
                             <tbody id="staffTableBody">
-                                <tr><td colspan="6" class="py-4 text-muted">جاري تحميل البيانات...</td></tr>
+                                <tr><td colspan="6" class="py-4 text-muted" data-i18n="loading">جاري تحميل البيانات...</td></tr>
                             </tbody>
                         </table>
                     </div>
                 </div>
             </div>
 
-            <!-- البطاقة 2: سجل التدقيق المقاوم للتلاعب (SHA-256) -->
+            <!-- سجل التدقيق الأمني -->
             <div class="card shadow-sm mt-4 border-dark">
                 <div class="card-header bg-dark text-white fw-bold d-flex justify-content-between align-items-center">
-                    <span>🔐 سجل التدقيق الأمني (SHA-256 Hash Chain)</span>
-                    <button onclick="verifyAudit()" class="btn btn-warning btn-sm fw-bold">فحص سلامة السلسلة</button>
+                    <span data-i18n="auditTitle">🔐 سجل التدقيق الأمني (SHA-256 Hash Chain)</span>
+                    <button onclick="verifyAudit()" class="btn btn-warning btn-sm fw-bold" data-i18n="verifyChainBtn">فحص سلامة السلسلة</button>
                 </div>
                 <div class="card-body">
-                    <div id="auditStatusBanner" class="alert alert-secondary py-2 small mb-2">
+                    <div id="auditStatusBanner" class="alert alert-secondary py-2 small mb-2" data-i18n="auditHint">
                         اضغط على "فحص سلامة السلسلة" للتحقق من عدم وجود أي تلاعب في قاعدة البيانات.
                     </div>
                     <div class="table-responsive">
@@ -163,14 +160,14 @@
                             <thead class="table-light">
                                 <tr>
                                     <th>#</th>
-                                    <th>المستخدم</th>
-                                    <th>العملية</th>
-                                    <th>الوقت</th>
-                                    <th>بصمة SHA-256</th>
+                                    <th data-i18n="colUser">المستخدم</th>
+                                    <th data-i18n="colOperation">العملية</th>
+                                    <th data-i18n="time">الوقت</th>
+                                    <th data-i18n="colHash">بصمة SHA-256</th>
                                 </tr>
                             </thead>
                             <tbody id="auditTableBody">
-                                <tr><td colspan="5" class="text-muted">جاري تحميل السجلات...</td></tr>
+                                <tr><td colspan="5" class="text-muted" data-i18n="loading">جاري تحميل السجلات...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -180,19 +177,18 @@
     </div>
 </div>
 
+<script src="i18n.js"></script>
 <script>
     const API_BASE_URL = "http://localhost:5025/api";
     const token = localStorage.getItem("scms_token");
     const role = localStorage.getItem("scms_role");
 
-    // حماية الصفحة: منع الدخول إذا لم يكن المستخدم Admin
     if (!token || role !== "Admin") {
         window.location.href = "index.html";
     }
 
-    document.getElementById("welcomeUser").innerText = `مرحباً، ${localStorage.getItem("scms_fullName")}`;
+    document.getElementById("welcomeUser").innerText = localStorage.getItem("scms_fullName");
 
-    // دالة مساعدة لإرسال الطلبات مع التوكن
     async function authFetch(endpoint, options = {}) {
         options.headers = {
             ...options.headers,
@@ -202,7 +198,7 @@
         const res = await fetch(`${API_BASE_URL}${endpoint}`, options);
         const text = await res.text();
         const data = text ? JSON.parse(text) : {};
-        if (!res.ok) throw new Error(data.message || "حدث خطأ في العملية");
+        if (!res.ok) throw new Error(data.message || "Error");
         return data;
     }
 
@@ -213,7 +209,6 @@
         setTimeout(() => box.classList.add("d-none"), 4000);
     }
 
-    // 0. تحميل إحصائيات لوحة التحكم
     async function loadStats() {
         try {
             const s = await authFetch("/Admin/stats");
@@ -222,18 +217,15 @@
             document.getElementById("statTodayApps").innerText = s.todayAppointments;
             document.getElementById("statCompleted").innerText = s.completedCount;
             document.getElementById("statNoShow").innerText = s.noShowCount;
-        } catch (err) {
-            console.error(err);
-        }
+        } catch (err) { console.error(err); }
     }
 
-    // 1. تحميل جدول الموظفين والأطباء
     async function loadStaff() {
         const tbody = document.getElementById("staffTableBody");
         try {
             const staff = await authFetch("/Admin/users");
             if (staff.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="py-3 text-muted">لا يوجد حسابات مسجلة.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="py-3 text-muted">-</td></tr>`;
                 return;
             }
             tbody.innerHTML = staff.map(u => `
@@ -242,28 +234,25 @@
                     <td><code>${u.username}</code></td>
                     <td>
                         <span class="badge ${u.role === 'Doctor' ? 'bg-info text-dark' : 'bg-secondary'}">
-                            ${u.role === 'Doctor' ? 'طبيب' : 'استقبال'}
+                            ${u.role === 'Doctor' ? t('roleDoctor') : t('roleRecep')}
                         </span>
                     </td>
                     <td>${u.specialty}</td>
                     <td>
                         <span class="badge ${u.isActive ? 'bg-success' : 'bg-danger'}">
-                            ${u.isActive ? 'مفعّل' : 'معطّل'}
+                            ${u.isActive ? t('active') : t('disabled')}
                         </span>
                     </td>
                     <td>
                         <button onclick="toggleStatus(${u.id})" class="btn btn-sm ${u.isActive ? 'btn-outline-danger' : 'btn-outline-success'}">
-                            ${u.isActive ? 'تعطيل' : 'تفعيل'}
+                            ${u.isActive ? t('disableBtn') : t('enableBtn')}
                         </button>
                     </td>
                 </tr>
             `).join("");
-        } catch (err) {
-            showAlert(err.message, "danger");
-        }
+        } catch (err) { showAlert(err.message, "danger"); }
     }
 
-    // 2. إضافة طبيب
     document.getElementById("doctorForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         try {
@@ -280,12 +269,9 @@
             loadStats();
             loadStaff();
             loadAuditLogs();
-        } catch (err) {
-            showAlert(err.message, "danger");
-        }
+        } catch (err) { showAlert(err.message, "danger"); }
     });
 
-    // 3. إضافة موظف استقبال
     document.getElementById("recepForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         try {
@@ -299,29 +285,23 @@
             e.target.reset();
             loadStaff();
             loadAuditLogs();
-        } catch (err) {
-            showAlert(err.message, "danger");
-        }
+        } catch (err) { showAlert(err.message, "danger"); }
     });
 
-    // 4. تفعيل / تعطيل حساب
     async function toggleStatus(id) {
         try {
             const res = await authFetch(`/Admin/users/${id}/toggle-status`, { method: "PATCH" });
             showAlert(res.message);
             loadStaff();
             loadAuditLogs();
-        } catch (err) {
-            showAlert(err.message, "danger");
-        }
+        } catch (err) { showAlert(err.message, "danger"); }
     }
 
-    // 5. تحميل سجلات التدقيق الأمني
     async function loadAuditLogs() {
         try {
             const logs = await authFetch("/Admin/audit-logs");
             document.getElementById("auditTableBody").innerHTML = logs.length === 0
-                ? `<tr><td colspan="5" class="text-muted">لا توجد سجلات تدقيق بعد.</td></tr>`
+                ? `<tr><td colspan="5" class="text-muted">-</td></tr>`
                 : logs.map(l => `
                     <tr>
                         <td>${l.log_ID}</td>
@@ -331,21 +311,16 @@
                         <td><code>${l.shortHash}</code></td>
                     </tr>
                 `).join("");
-        } catch (err) {
-            console.error(err);
-        }
+        } catch (err) { console.error(err); }
     }
 
-    // 6. فحص سلامة سلسلة SHA-256
     async function verifyAudit() {
         try {
             const res = await authFetch("/Admin/verify-audit");
             const banner = document.getElementById("auditStatusBanner");
             banner.className = `alert ${res.isValid ? 'alert-success' : 'alert-danger'} py-2 small fw-bold`;
             banner.innerText = (res.isValid ? "✅ " : "🚨 ") + res.message;
-        } catch (err) {
-            showAlert(err.message, "danger");
-        }
+        } catch (err) { showAlert(err.message, "danger"); }
     }
 
     function logout() {
@@ -353,7 +328,6 @@
         window.location.href = "index.html";
     }
 
-    // تحميل البيانات عند فتح الصفحة
     loadStats();
     loadStaff();
     loadAuditLogs();
